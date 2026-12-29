@@ -358,6 +358,10 @@ func TestConformanceInternal(t *testing.T) {
 			Dockerfile: "testdata/Dockerfile.exposedefault",
 		},
 		{
+			Name:       "expose",
+			Dockerfile: "testdata/Dockerfile.expose",
+		},
+		{
 			Name:       "add",
 			Dockerfile: "testdata/Dockerfile.add",
 		},

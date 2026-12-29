@@ -567,8 +567,21 @@ func entrypoint(b *Builder, args []string, attributes map[string]bool, flagArgs 
 // Expose ports for links and port mappings. This all ends up in
 // b.RunConfig.ExposedPorts for runconfig.
 func expose(b *Builder, args []string, attributes map[string]bool, flagArgs []string, original string, heredocs []buildkitparser.Heredoc) error {
-	if len(args) == 0 {
+	if len(flagArgs) > 0 {
+		return fmt.Errorf("EXPOSE does not support any flags")
+	}
+	// If args is empty, check the original line: "EXPOSE $P" with an empty P is
+	// allowed.
+	if len(args) == 0 && len(strings.Fields(original)) < 2 {
 		return errAtLeastOneArgument("EXPOSE")
+	}
+	var ports []string
+	for _, arg := range args {
+		parsed, err := ParsePortSpec(arg)
+		if err != nil {
+			return err
+		}
+		ports = append(ports, parsed...)
 	}
 
 	if b.RunConfig.ExposedPorts == nil {
@@ -580,10 +593,9 @@ func expose(b *Builder, args []string, attributes map[string]bool, flagArgs []st
 		existing[k.Port()+"/"+k.Proto()] = struct{}{}
 	}
 
-	for _, port := range args {
-		dp := docker.Port(port)
-		if _, exists := existing[dp.Port()+"/"+dp.Proto()]; !exists {
-			b.RunConfig.ExposedPorts[docker.Port(fmt.Sprintf("%s/%s", dp.Port(), dp.Proto()))] = struct{}{}
+	for _, port := range ports {
+		if _, exists := existing[port]; !exists {
+			b.RunConfig.ExposedPorts[docker.Port(port)] = struct{}{}
 		}
 	}
 	return nil
